@@ -16,7 +16,6 @@ public class OrderController : ControllerBase
         _context = context;
     }
 
-    // GET: api/Order
     [HttpGet]
     public async Task<ActionResult<IEnumerable<OrderResponseDTO>>> GetOrders()
     {
@@ -64,5 +63,16 @@ public class OrderController : ControllerBase
         );
 
         return Ok(new { message = "Product added to order successfully" });
+    }
+
+    [HttpGet("{orderId}/total")]
+    public IActionResult CalculateTotal(int orderId)
+    {
+        var result = _context.Orders
+            .FromSqlRaw("EXEC CalculateOrderTotal @OrderId = {0}", orderId)
+            .AsEnumerable()
+            .FirstOrDefault();
+
+        return Ok(result);
     }
 }

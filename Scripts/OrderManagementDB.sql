@@ -122,3 +122,75 @@ BEGIN
     END CATCH
 
 END
+
+
+-- CalculateOrderTotal
+CREATE PROCEDURE CalculateOrderTotal
+    @OrderId INT
+AS
+BEGIN
+
+    SET NOCOUNT ON;
+
+    -- Kiểm tra order tồn tại
+    IF NOT EXISTS (SELECT 1
+    FROM Orders
+    WHERE Id = @OrderId)
+    BEGIN
+        RAISERROR('Order not found',16,1)
+        RETURN
+    END
+
+    DECLARE @Total DECIMAL(18,2)
+
+    -- Tính tổng tiền
+    SELECT
+        @Total = SUM(Quantity * UnitPrice)
+    FROM OrderDetails
+    WHERE OrderId = @OrderId
+
+    -- Đồng bộ lại TotalAmount
+    UPDATE Orders
+    SET TotalAmount = ISNULL(@Total,0)
+    WHERE Id = @OrderId
+
+    -- Trả kết quả
+    SELECT
+        Id,
+        CustomerId,
+        OrderDate,
+        ISNULL(@Total,0) AS TotalAmount
+    FROM Orders
+    WHERE Id = @OrderId
+
+END
+
+
+-- GetCustomerOrders
+CREATE PROCEDURE GetCustomerOrders
+    @CustomerId INT
+AS
+BEGIN
+
+    SET NOCOUNT ON;
+
+    -- Kiểm tra customer tồn tại
+    IF NOT EXISTS (SELECT 1
+    FROM Customers
+    WHERE Id = @CustomerId)
+    BEGIN
+        RAISERROR('Customer not found',16,1)
+        RETURN
+    END
+
+    -- Lấy danh sách order
+    SELECT
+        Id,
+        CustomerId,
+        OrderDate,
+        TotalAmount
+    FROM Orders
+    WHERE CustomerId = @CustomerId
+    ORDER BY OrderDate DESC
+
+END
